@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "Form Takip",
+    "slug": "form-takip-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "package": "com.formtakip.mobil"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/alarm_siren.wav"
+          ]
+        }
+      ],
+      "expo-document-picker",
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true,
+          "enableBackgroundRecording": false
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5ec076eb-9b7e-4564-ae4b-b0f46025f171"
+      }
+    },
+    "owner": "emre13344",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5ec076eb-9b7e-4564-ae4b-b0f46025f171"
+    }
+  }
+}
