@@ -2,7 +2,7 @@
   "expo": {
     "name": "Form Takip",
     "slug": "form-takip-app",
-    "version": "1.0.0",
+    "version": "1.0.8",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "ios": {
