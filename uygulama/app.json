@@ -14,12 +14,19 @@
         "VIBRATE",
         "RECEIVE_BOOT_COMPLETED"
       ],
-      "package": "com.formtakip.mobil"
+      "package": "com.formtakip.mobil",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#090d16"
+      },
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       [
         "expo-notifications",
         {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2563eb",
           "sounds": [
             "./assets/alarm_siren.wav"
           ]
@@ -45,6 +52,12 @@
     },
     "updates": {
       "url": "https://u.expo.dev/5ec076eb-9b7e-4564-ae4b-b0f46025f171"
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#090d16"
     }
   }
 }

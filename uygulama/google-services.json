@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1017937469155",
+    "project_id": "form-takip-e7143",
+    "storage_bucket": "form-takip-e7143.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1017937469155:android:2564ae41a6392a7e7fafd6",
+        "android_client_info": {
+          "package_name": "com.formtakip.mobil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFEkLQHghtuTGgsCp_EqbbxLIs3jNxjF4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
