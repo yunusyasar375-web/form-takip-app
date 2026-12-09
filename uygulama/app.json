@@ -17,18 +17,34 @@
       "package": "com.formtakip.mobil",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#090d16"
+        "backgroundColor": "#060913"
       },
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "allowBackup": true,
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#060913",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ],
       [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
           "color": "#2563eb",
           "sounds": [
-            "./assets/alarm_siren.wav"
+            "./assets/alarm_siren.wav",
+            "./assets/alarm_clock.wav",
+            "./assets/alarm_bell.wav"
           ]
         }
       ],
@@ -39,7 +55,10 @@
           "enableBackgroundPlayback": true,
           "enableBackgroundRecording": false
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {
@@ -47,17 +66,11 @@
       }
     },
     "owner": "emre13344",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.2.0",
     "updates": {
       "url": "https://u.expo.dev/5ec076eb-9b7e-4564-ae4b-b0f46025f171"
     },
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#090d16"
-    }
+    "backgroundColor": "#060913"
   }
 }
