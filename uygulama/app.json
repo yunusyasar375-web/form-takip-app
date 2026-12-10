@@ -20,7 +20,7 @@
         "backgroundColor": "#060913"
       },
       "googleServicesFile": "./google-services.json",
-      "allowBackup": true,
+      "allowBackup": false,
       "blockedPermissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",

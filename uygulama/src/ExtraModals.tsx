@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { s } from './styles';
-import { FormItem, LogItem, ProfileItem } from './helpers';
+import { formatTrDateTime, FormItem, LogItem, ProfileItem } from './helpers';
 import { buildAutoFillPairs, CustomRule, parseDetectedFields } from './autofill';
 
 export function SysTonesModal({ visible, toneType, tones, loading, selectedUri, onSwitchTab, onSelect, onClose }: {
@@ -114,97 +114,7 @@ export function ProfilesModal({ visible, profiles, onSave, onDelete, onClose }: 
   );
 }
 
-export function FillHelperModal({ form, profiles, onQuickRule, onLaunch, onCopy, onClose }: {
-  form: FormItem | null; profiles: ProfileItem[];
-  onQuickRule: (prof: ProfileItem, match: string, answer: string) => void;
-  onLaunch: (form: FormItem, prof: ProfileItem, autoSubmit: boolean) => void;
-  onCopy: (lbl: string, val: string) => void; onClose: () => void;
-}) {
-  const [selId, setSelId] = useState<string | null>(null);
-  const [qMatch, setQMatch] = useState(''); const [qAns, setQAns] = useState('');
-
-  const avail = form ? (() => {
-    let ids: string[] = []; try { ids = JSON.parse(form.helper_profile_ids || '[]'); } catch {}
-    return ids.length > 0 ? profiles.filter((p) => ids.includes(p.id)) : profiles;
-  })() : [];
-
-  useEffect(() => { setSelId(avail[0]?.id || null); setQMatch(''); setQAns(''); }, [form?.id]);
-  const selProf = avail.find((p) => p.id === selId) || avail[0];
-  const plan = (form && selProf) ? buildAutoFillPairs(selProf, selProf.rules || [], form.detected_fields) : { pairs: [], hasQuestions: false };
-  const qs = form ? parseDetectedFields(form.detected_fields) : [];
-
-  return (
-    <Modal visible={!!form} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.modalBg}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
-        <View style={s.modalSheet}>
-          <View style={s.dragHeader}><View style={s.dragPill} /><View style={s.modalTitleRow}><Text style={s.modalTitle}>⚡ Otomatik Doldur: {form?.name}</Text><TouchableOpacity style={s.closeX} onPress={onClose}><Text style={{ color: '#94a3b8', fontWeight: '800' }}>✕</Text></TouchableOpacity></View></View>
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}>
-            <Text style={s.label}>Profil Seç</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
-              <View style={{ flexDirection: 'row', gap: 8 }}>{avail.map((p) => (<TouchableOpacity key={p.id} style={[s.pill, selProf?.id === p.id && s.pillAct]} onPress={() => setSelId(p.id)}><Text style={s.btnTxtSm}>👤 {p.name}</Text></TouchableOpacity>))}</View>
-            </ScrollView>
-            {qs.length > 0 && selProf && (
-              <View style={s.subBox}>
-                <Text style={s.label}>📋 Formda Okunan Sorular (Dokun & Cevap Ata)</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
-                  {qs.map((q, idx) => (<TouchableOpacity key={idx} style={[s.pill, qMatch === q.title && s.pillAct]} onPress={() => setQMatch(q.title)}><Text style={s.btnTxtSm}>{q.title}</Text></TouchableOpacity>))}
-                </View>
-                <View style={{ flexDirection: 'row', gap: 6 }}>
-                  <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={qMatch} onChangeText={setQMatch} placeholder="Soru yazısı" placeholderTextColor="#475569" />
-                  <TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={qAns} onChangeText={setQAns} placeholder="Yazılacak cevap" placeholderTextColor="#475569" />
-                  <TouchableOpacity style={[s.btnPriSm, { justifyContent: 'center' }]} onPress={() => { if (qMatch.trim() && qAns.trim()) { onQuickRule(selProf, qMatch.trim(), qAns.trim()); setQMatch(''); setQAns(''); } }}><Text style={s.btnActTxt}>Kaydet</Text></TouchableOpacity>
-                </View>
-              </View>
-            )}
-            {selProf && form && (
-              <View style={s.subBox}>
-                <Text style={s.label}>🎯 Forma Otomatik Yazılacak Bilgiler ({plan.pairs.length})</Text>
-                {plan.pairs.length === 0 ? <Text style={{ color: '#94a3b8', fontSize: 12, marginBottom: 8 }}>Eşleşen alan yok. Yukarıdan soru seçip cevap ekle.</Text> :
-                  plan.pairs.map((it, idx) => (
-                    <View key={idx} style={s.copyRow}>
-                      <View style={{ flex: 1 }}><Text style={{ color: '#64748b', fontSize: 11 }}>{it.label} → "{it.question}"</Text><Text selectable style={{ color: '#34d399', fontSize: 14, fontWeight: '700' }}>{it.answer}</Text></View>
-                      <TouchableOpacity style={s.btnSecSm} onPress={() => onCopy(it.label, it.answer)}><Text style={s.btnActTxt}>📋</Text></TouchableOpacity>
-                    </View>
-                  ))}
-                <TouchableOpacity style={[s.btnPri, { alignItems: 'center', marginTop: 12 }]} onPress={() => onLaunch(form, selProf, false)}><Text style={s.btnTxt}>🚀 Doldur ve Formu Aç (Kontrollü)</Text></TouchableOpacity>
-                <TouchableOpacity style={[s.btnSecSm, { alignItems: 'center', marginTop: 8, borderColor: '#10b98166', backgroundColor: '#10b98122' }]} onPress={() => onLaunch(form, selProf, true)}><Text style={[s.btnActTxt, { color: '#6ee7b7' }]}>🤖 Otomatik Doldur ve Gönder</Text></TouchableOpacity>
-              </View>
-            )}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-}
-
-export function WebFillModal({ webFill, onSubmitted, onClose }: {
-  webFill: { form: FormItem; prof: ProfileItem; url: string; script: string } | null;
-  onSubmitted: () => void; onClose: () => void;
-}) {
-  const webRef = useRef<any>(null);
-  return (
-    <Modal visible={!!webFill} animationType="slide" onRequestClose={onClose}>
-      <View style={s.screen}>
-        <View style={[s.header, { borderBottomWidth: 1, borderColor: '#1e293b', paddingBottom: 10 }]}>
-          <TouchableOpacity style={s.btnGlass} onPress={onClose}><Text style={s.btnTxt}>✕ Kapat</Text></TouchableOpacity>
-          <TouchableOpacity style={s.btnSecSm} onPress={() => webFill && webRef.current?.injectJavaScript(webFill.script)}><Text style={s.btnActTxt}>⚡ Tekrar Doldur</Text></TouchableOpacity>
-          <TouchableOpacity style={s.btnPriSm} onPress={onSubmitted}><Text style={s.btnActTxt}>✅ Girişi Kaydet</Text></TouchableOpacity>
-        </View>
-        {webFill && (
-          <WebView
-            ref={webRef} source={{ uri: webFill.url }} originWhitelist={['https://*']} javaScriptEnabled
-            injectedJavaScript={webFill.script} onLoadEnd={() => webRef.current?.injectJavaScript(webFill.script)}
-            onMessage={(e) => { if (e.nativeEvent.data === 'FORM_SUBMITTED') onSubmitted(); }}
-            startInLoadingState renderLoading={() => <ActivityIndicator size="large" color="#3b82f6" style={{ position: 'absolute', top: '45%', alignSelf: 'center' }} />}
-          />
-        )}
-      </View>
-    </Modal>
-  );
-}
-
-export function LogsModal({ visible, logs, loading, onDeleteOne, onClearAll, onClose }: {
+export function FillHelperModal({ form, profiles, onQuickRule, onLaunch, onLaunchMany, onCopy, onClose }: { form: FormItem | null; profiles: ProfileItem[]; onQuickRule: (prof: ProfileItem, match: string, answer: string) => void; onLaunch: (form: FormItem, prof: ProfileItem, autoSubmit: boolean) => void; onLaunchMany?: (form: FormItem, profs: ProfileItem[], autoSubmit: boolean) => void; onCopy: (lbl: string, val: string) => void; onClose: () => void; }) { const [selIds, setSelIds] = useState<string[]>([]); const [qMatch, setQMatch] = useState(""); const [qAns, setQAns] = useState(""); const avail = form ? (() => { let ids: string[] = []; try { ids = JSON.parse(form.helper_profile_ids || "[]"); } catch {} return ids.length > 0 ? profiles.filter((p) => ids.includes(p.id)) : profiles; })() : []; useEffect(() => { setSelIds(avail.map((p) => p.id)); setQMatch(""); setQAns(""); }, [form?.id]); const selectedProfs = avail.filter((p) => selIds.includes(p.id)); const activeProfs = selectedProfs.length > 0 ? selectedProfs : avail.slice(0, 1); const selProf = activeProfs[0]; const plan = (form && selProf) ? buildAutoFillPairs(selProf, selProf.rules || [], form.detected_fields) : { pairs: [], hasQuestions: false }; const qs = form ? parseDetectedFields(form.detected_fields) : []; const toggleSel = (id: string) => setSelIds((prev) => prev.includes(id) ? (prev.length > 1 ? prev.filter((x) => x !== id) : prev) : [...prev, id]); const runBatch = (autoSub: boolean) => { if (!form || activeProfs.length === 0) return; if (onLaunchMany) onLaunchMany(form, activeProfs, autoSub); else onLaunch(form, activeProfs[0], autoSub); }; return (<Modal visible={!!form} animationType="slide" transparent onRequestClose={onClose}><KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.modalBg}><TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} /><View style={s.modalSheet}><View style={s.dragHeader}><View style={s.dragPill} /><View style={s.modalTitleRow}><Text style={s.modalTitle}>⚡ Otomatik Doldur: {form?.name}</Text><TouchableOpacity style={s.closeX} onPress={onClose}><Text style={{ color: "#94a3b8", fontWeight: "800" }}>✕</Text></TouchableOpacity></View></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 30 }}><Text style={s.label}>Profilleri Seç (Birden çok seçilebilir)</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}><View style={{ flexDirection: "row", gap: 8 }}>{avail.map((p) => { const on = activeProfs.some((x) => x.id === p.id); return (<TouchableOpacity key={p.id} style={[s.pill, on && s.pillAct]} onPress={() => toggleSel(p.id)}><Text style={s.btnTxtSm}>{on ? "✓ " : ""}{p.name}</Text></TouchableOpacity>); })}</View></ScrollView>{qs.length > 0 && selProf && (<View style={s.subBox}><Text style={s.label}>📋 Soruya Cevap Kuralı Ekle ({selProf.name})</Text><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>{qs.map((q, idx) => (<TouchableOpacity key={idx} style={[s.pill, qMatch === q.title && s.pillAct]} onPress={() => setQMatch(q.title)}><Text style={s.btnTxtSm}>{q.title}</Text></TouchableOpacity>))}</View><View style={{ flexDirection: "row", gap: 6 }}><TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={qMatch} onChangeText={setQMatch} placeholder="Soru yazısı" placeholderTextColor="#475569" /><TextInput style={[s.input, { flex: 1, marginBottom: 0 }]} value={qAns} onChangeText={setQAns} placeholder="Yazılacak cevap" placeholderTextColor="#475569" /><TouchableOpacity style={[s.btnPriSm, { justifyContent: "center" }]} onPress={() => { if (qMatch.trim() && qAns.trim()) { onQuickRule(selProf, qMatch.trim(), qAns.trim()); setQMatch(""); setQAns(""); } }}><Text style={s.btnActTxt}>Kaydet</Text></TouchableOpacity></View></View>)}{selProf && form && (<View style={s.subBox}><Text style={s.label}>🧪 Önizleme ({activeProfs.length} profil seçili)</Text>{activeProfs.map((sp) => { const cnt = buildAutoFillPairs(sp, sp.rules || [], form.detected_fields).pairs.length; return <Text key={sp.id} style={{ color: cnt > 0 ? "#6ee7b7" : "#fbbf24", fontSize: 12, marginBottom: 3 }}>• {sp.name}: {cnt} alan eşleşti</Text>; })}<View style={{ height: 6 }} />{plan.pairs.length === 0 ? <Text style={{ color: "#94a3b8", fontSize: 12, marginBottom: 8 }}>Eşleşen alan yok. Yukarıdan soru seçip cevap ekle.</Text> : plan.pairs.map((it, idx) => (<View key={idx} style={s.copyRow}><View style={{ flex: 1 }}><Text style={{ color: "#64748b", fontSize: 11 }}>{it.label} → "{it.question}"</Text><Text selectable style={{ color: "#34d399", fontSize: 14, fontWeight: "700" }}>{it.answer}</Text></View><TouchableOpacity style={s.btnSecSm} onPress={() => onCopy(it.label, it.answer)}><Text style={s.btnActTxt}>📋</Text></TouchableOpacity></View>))}<TouchableOpacity style={[s.btnPri, { alignItems: "center", marginTop: 12 }]} onPress={() => runBatch(false)}><Text style={s.btnTxt}>🚀 Doldur ve Formu Aç ({activeProfs.length} profil)</Text></TouchableOpacity><TouchableOpacity style={[s.btnSecSm, { alignItems: "center", marginTop: 8, borderColor: "#10b98166", backgroundColor: "#10b98122" }]} onPress={() => runBatch(true)}><Text style={[s.btnActTxt, { color: "#6ee7b7" }]}>🤖 Otomatik Doldur ve Gönder ({activeProfs.length} profil)</Text></TouchableOpacity></View>)}</ScrollView></View></KeyboardAvoidingView></Modal>); } export function WebFillModal({ webFill, onSubmitted, onClose }: { webFill: { form: FormItem; prof: ProfileItem; url: string; script: string; idx?: number; total?: number } | null; onSubmitted: () => void; onClose: () => void; }) { const webRef = useRef<any>(null); const doneRef = useRef(false); useEffect(() => { doneRef.current = false; }, [webFill?.prof?.id, webFill?.idx]); const fireDone = () => { if (doneRef.current) return; doneRef.current = true; onSubmitted(); }; return (<Modal visible={!!webFill} animationType="slide" onRequestClose={onClose}><View style={s.screen}><View style={[s.header, { borderBottomWidth: 1, borderColor: "#1e293b", paddingBottom: 10 }]}><TouchableOpacity style={s.btnGlass} onPress={onClose}><Text style={s.btnTxt}>✕ Kapat</Text></TouchableOpacity><Text style={{ color: "#93c5fd", fontSize: 12, fontWeight: "700", flex: 1, textAlign: "center" }} numberOfLines={1}>{webFill ? ((webFill.total && webFill.total > 1 ? (webFill.idx || 1) + "/" + webFill.total + " • " : "") + webFill.prof.name) : ""}</Text><TouchableOpacity style={s.btnSecSm} onPress={() => webFill && webRef.current?.injectJavaScript(webFill.script)}><Text style={s.btnActTxt}>⚡</Text></TouchableOpacity><TouchableOpacity style={s.btnPriSm} onPress={fireDone}><Text style={s.btnActTxt}>✅ Kaydet</Text></TouchableOpacity></View>{webFill && (<WebView key={webFill.prof.id + "_" + (webFill.idx || 0)} ref={webRef} source={{ uri: webFill.url }} originWhitelist={["https://*"]} javaScriptEnabled injectedJavaScript={webFill.script} onLoadEnd={() => webRef.current?.injectJavaScript(webFill.script)} onMessage={(e) => { if (e.nativeEvent.data === "FORM_SUBMITTED") fireDone(); }} startInLoadingState renderLoading={() => <ActivityIndicator size="large" color="#3b82f6" style={{ position: "absolute", top: "45%", alignSelf: "center" }} />} />)}</View></Modal>); } export function LogsModal({ visible, logs, loading, onDeleteOne, onClearAll, onClose }: {
   visible: boolean; logs: LogItem[]; loading: boolean;
   onDeleteOne: (id: string) => void; onClearAll: () => void; onClose: () => void;
 }) {
@@ -226,7 +136,7 @@ export function LogsModal({ visible, logs, loading, onDeleteOne, onClearAll, onC
               shown.length === 0 ? <Text style={{ color: '#64748b', textAlign: 'center', marginTop: 25 }}>Kayıt yok.</Text> :
                 shown.map((l) => (
                   <View key={l.id} style={s.logRow}>
-                    <View style={{ flex: 1 }}><Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: '700' }}>{l.form_name}{l.profile_name ? ` • 👤 ${l.profile_name}` : ''}</Text><Text style={{ color: '#cbd5e1', fontSize: 12, marginTop: 2 }}>{l.message}</Text><Text style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>🕒 {new Date(l.created_at).toLocaleString('tr-TR')}</Text></View>
+                    <View style={{ flex: 1 }}><Text style={{ color: '#f8fafc', fontSize: 13, fontWeight: '700' }}>{l.form_name}{l.profile_name ? ` • 👤 ${l.profile_name}` : ''}</Text><Text style={{ color: '#cbd5e1', fontSize: 12, marginTop: 2 }}>{l.message}</Text><Text style={{ color: '#64748b', fontSize: 11, marginTop: 3 }}>🕒 {formatTrDateTime(l.created_at)}</Text></View>
                     <TouchableOpacity style={[s.closeX, { borderColor: '#f43f5e44' }]} onPress={() => onDeleteOne(l.id)}><Text style={{ color: '#fda4af', fontSize: 13 }}>🗑</Text></TouchableOpacity>
                   </View>
                 ))}

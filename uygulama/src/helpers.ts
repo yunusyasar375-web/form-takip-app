@@ -27,7 +27,7 @@ export interface FormItem {
   notify_on_closed?: number; notify_once_when_open?: number;
   helper_enabled?: number; helper_profile_ids?: string; auto_submit?: number; detected_fields?: string;
   custom_title?: string; custom_body?: string;
-  last_status: 'UNKNOWN' | 'OPEN' | 'CLOSED' | 'ERROR'; last_message: string; last_checked_at: string | null;
+  last_status: 'UNKNOWN' | 'OPEN' | 'CLOSED' | 'ERROR'; last_message: string; last_checked_at: string | null; open_cycle_id?: string; last_auto_cycle_id?: string; last_opened_at?: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -75,9 +75,18 @@ export function isFormInScheduleNow(f: FormItem): boolean {
   return true;
 }
 export function getNotifChannelId(cfg: AppSettings): string {
-  if (!cfg.pushSoundEnabled && !cfg.vibEnabled) return 'ch3-silent';
-  if (!cfg.pushSoundEnabled && cfg.vibEnabled) return 'ch3-vib';
-  return (cfg.respectSilentMode ? 'ch3-n-' : 'ch3-a-') + cfg.bgSoundKey + (cfg.vibEnabled ? '-v' : '-nv');
+  if (!cfg.pushSoundEnabled && !cfg.vibEnabled) return 'ch4-silent';
+  if (!cfg.pushSoundEnabled && cfg.vibEnabled) return 'ch4-vib';
+  return (cfg.respectSilentMode ? 'ch4-n-' : 'ch4-a-') + cfg.bgSoundKey + (cfg.vibEnabled ? '-v' : '-nv');
+}
+export function formatTrDateTime(raw?: string | null, onlyTime = false): string {
+  if (!raw) return "-";
+  const s = String(raw).trim();
+  const norm = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s) && !s.endsWith("Z") ? s.replace(" ", "T") + "Z" : s;
+  const dt = new Date(norm);
+  if (isNaN(dt.getTime())) return s;
+  const opts: Intl.DateTimeFormatOptions = onlyTime ? { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hour12: false } : { timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false };
+  return new Intl.DateTimeFormat("tr-TR", opts).format(dt).replace(/\b24:/, "00:");
 }
 export function cleanNtfyTopic(raw: string): string { return (raw || '').trim().replace(/^https?:\/\/ntfy\.sh\//i, '').replace(/^\/+|\/+$/g, ''); }
 export function formatNotifText(tpl: string | undefined, globalTpl: string | undefined, fallback: string, name: string, statusMsg: string): string {
@@ -108,13 +117,13 @@ export async function generateToneFile(hz: number, pulseMs: number, continuous: 
   return file.uri;
 }
 export function buildAutoPayloadForForm(profiles: ProfileItem[], profIds: string[], detectedJson?: string): string {
-  const prof = (profIds.length > 0 ? profiles.find((p) => profIds.includes(p.id)) : profiles[0]) || profiles[0];
-  if (!prof) return '';
-  const plan = buildAutoFillPairs(prof, prof.rules || [], undefined);
-  const allFields = buildAutoFillPairs(prof, prof.rules || [], detectedJson);
-  const merged = [...allFields.pairs, ...plan.pairs];
-  return JSON.stringify({
-    profileName: prof.name,
-    pairs: merged.map((p) => ({ q: p.question.toLowerCase(), a: p.answer, entryId: p.entryId || '', rx: p.rxSource || '' })),
+  const sel = profIds.length > 0 ? profiles.filter((p) => profIds.includes(p.id)) : profiles.slice(0, 1);
+  if (sel.length === 0) return "";
+  const items = sel.map((prof) => {
+    const plan = buildAutoFillPairs(prof, prof.rules || [], undefined);
+    const allFields = buildAutoFillPairs(prof, prof.rules || [], detectedJson);
+    const merged = [...allFields.pairs, ...plan.pairs];
+    return { profileId: prof.id, profileName: prof.name, pairs: merged.map((p) => ({ q: p.question.toLowerCase(), a: p.answer, entryId: p.entryId || "", rx: p.rxSource || "" })) };
   });
+  return JSON.stringify({ profileName: items[0].profileName, pairs: items[0].pairs, profiles: items });
 }
